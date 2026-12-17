@@ -35,7 +35,7 @@ export default async function Page() {
             <h1 className="text-[40px] font-medium leading-[1.06] tracking-[-0.025em] text-ink md:text-[52px]">
               The AI suggests a trade. <span className="text-quiet">Fixed rules decide if it happens</span>
             </h1>
-            <p className="mt-5 max-w-[44ch] text-[18px] leading-7">Xpulse is a trading agent on X Layer. It made {swapCount} real swaps in April 2026, each small and capped, and you can check every one.</p>
+            <p className="mt-5 max-w-[44ch] text-[18px] leading-7">Xpulse is a trading agent on X Layer. It made {swapCount} real swaps in April 2026, all public on-chain. It is stopped now, but you can still test its rules on live prices.</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <a href="#dry-run" className="btn btn-solid">Test the rules</a>
               <a href="#trades" className="btn btn-line">See the trades</a>

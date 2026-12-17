@@ -35,9 +35,9 @@ export function RuleGauge({ market }: { market: MarketResult }) {
     <section aria-labelledby="gauge-title" className="rounded-lg border border-line bg-surface p-5 md:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="gauge-title" className="text-xl font-medium text-ink">{headline(market.coins)}</h2>
-        <p className="num text-[13px] text-quiet">Live, {clock(market.updatedAt)}</p>
+        <p className="num text-[13px] text-quiet">Prices at {clock(market.updatedAt)}</p>
       </div>
-      <p className="mt-1 text-[15px]">24-hour price move against the agent&apos;s limits</p>
+      <p className="mt-1 text-[15px]">24-hour price moves. The agent trades {[...CONFIG.tradable].reverse().join(" and ")} and only watches the rest</p>
 
       <div className={`mt-5 ${row}`} aria-hidden="true">
         <span className="hidden md:block" />

@@ -28,8 +28,8 @@ export function TradeHistory({ trades, explorer, children }: { trades: Trade[]; 
               <tr key={t.hash} className="border-b border-line transition-colors duration-150 hover:bg-raised">
                 <td className="whitespace-nowrap py-2.5 pr-4 text-ink">{day(t.timestamp)}<span className="block text-[13px] text-quiet sm:hidden">{t.type === "swap" ? "Swap" : "Wrap"}</span></td>
                 <td className="hidden py-2.5 pr-4 sm:table-cell">{t.type === "swap" ? "Swap" : "Wrap"}</td>
-                <td className="num py-2.5 pr-4 text-right text-[14px]">{amount(t.spent.amount)} <span className="text-quiet">{t.spent.symbol}</span></td>
-                <td className="num py-2.5 pr-4 text-right text-[14px] text-ink md:pr-16">{t.received ? <>{amount(t.received.amount)} <span className="text-quiet">{t.received.symbol}</span></> : "Unknown"}</td>
+                <td className="num whitespace-nowrap py-2.5 pr-3 text-right text-[13px] sm:pr-4 sm:text-[14px]">{amount(t.spent.amount)} <span className="text-quiet">{t.spent.symbol}</span></td>
+                <td className="num whitespace-nowrap py-2.5 pr-2 text-right text-[13px] text-ink sm:pr-4 sm:text-[14px] md:pr-16">{t.received ? <>{amount(t.received.amount)} <span className="text-quiet">{t.received.symbol}</span></> : "Unknown"}</td>
                 <td className="py-0 text-right">
                   <a href={`${explorer}/tx/${t.hash}`} target="_blank" rel="noopener" aria-label={`Transaction ${t.hash.slice(0, 10)} on OKLink`} className="num inline-flex h-11 items-center justify-end gap-1.5 text-[14px] text-ink hover:underline">
                     <span className="hidden md:inline">{t.hash.slice(0, 6)}…{t.hash.slice(-4)}</span>
