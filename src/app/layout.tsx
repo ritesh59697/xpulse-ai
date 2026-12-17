@@ -1,51 +1,29 @@
 import type { Metadata } from "next";
+import { Hanken_Grotesk, IBM_Plex_Mono } from "next/font/google";
+import SITE from "@/config/site.json";
 import "./globals.css";
-import { Inter } from "next/font/google";
-import { cn } from "@/lib/utils";
-import { TooltipProvider } from "@/components/ui/tooltip";
 
-const inter = Inter({subsets:['latin'],variable:'--font-sans'});
+const sans = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-sans" });
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-mono" });
+
+const title = "Xpulse AI: a trading agent with fixed rules";
+const description = "An AI suggests a trade on X Layer and fixed rules decide if it happens. Third place in OKX Build X Season 2.";
 
 export const metadata: Metadata = {
-  title: "Xpulse AI — Autonomous Crypto Agent on X Layer",
-  description:
-    "Autonomous crypto market intelligence agent. Real-time prices, AI alpha signals, and onchain execution on X Layer.",
-  icons: {
-    icon: "/favicon.svg",
-  },
+  metadataBase: new URL(SITE.url),
+  title,
+  description,
+  openGraph: { title, description, url: "/", type: "website" },
+  icons: { icon: "/favicon.svg" },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+const themeScript = `try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}`;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={cn("font-sans", inter.variable)}>
-      <head>
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              (function() {
-                try {
-                  var saved = localStorage.getItem('xpulse-theme');
-                  if (saved === 'dark') {
-                    document.documentElement.classList.add('dark');
-                  } else {
-                    document.documentElement.classList.remove('dark');
-                  }
-                } catch (e) {}
-              })();
-            `,
-          }}
-        />
-      </head>
-      <body>
-        <TooltipProvider>
-          {children}
-        </TooltipProvider>
-      </body>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+      <body className="font-sans">{children}</body>
     </html>
   );
 }

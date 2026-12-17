@@ -1,0 +1,9 @@
+{
+  "minConfidence": 60,
+  "buyThreshold": 1.5,
+  "sellThreshold": -4,
+  "neutralBand": 1,
+  "tradeOkb": 0.0005,
+  "maxTradeOkb": 0.001,
+  "gasBufferOkb": 0.001
+}

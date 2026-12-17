@@ -25,10 +25,10 @@ import {
   writeAgentStatus,
   appendTransaction,
   readAgentStatus,
-  readMarketSnapshot,
-  writeMarketSnapshot,
 } from "../lib/agent-store.ts";
 import { coinGeckoHeaders } from "../lib/coingecko.ts";
+import { evaluate, parseSuggestion, RULES } from "../lib/rules.ts";
+import CHAIN from "../config/chain.json" with { type: "json" };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -71,23 +71,11 @@ const CONFIG = {
   OKX_PASSPHRASE:     process.env.OKX_PASSPHRASE     || "",
   OKX_PROJECT_ID:     process.env.OKX_PROJECT_ID     || "",
 
-  // Safety limits for mainnet
-  MAINNET_TRADE_OKB: "0.0005",   // ~$0.03 at $60/OKB — very safe
-  MAX_TRADE_OKB:     "0.001",    // hard ceiling
-  MIN_CONFIDENCE:    60,
-
-  BUY_THRESHOLD:  1.5,
-  SELL_THRESHOLD: -4,
+  // Limits live in src/config/rules.json, shared with the page
+  MAINNET_TRADE_OKB: String(RULES.tradeOkb),
+  MAX_TRADE_OKB:     String(RULES.maxTradeOkb),
+  MIN_CONFIDENCE:    RULES.minConfidence,
 };
-
-export const QUANT_RULES = {
-  minConfidence: CONFIG.MIN_CONFIDENCE,
-  buyThreshold: CONFIG.BUY_THRESHOLD,
-  sellThreshold: CONFIG.SELL_THRESHOLD,
-  neutralBand: 1,
-  maxTradeOkb: CONFIG.MAX_TRADE_OKB,
-  gasBufferOkb: 0.001,
-} as const;
 
 // ─── X Layer token addresses (mainnet = testnet same for OKB/WOKB) ────────────
 
@@ -95,7 +83,7 @@ const TOKENS: Record<string, string> = {
   // Native OKB placeholder — used as "from" in buy swaps
   OKB:  "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE", // native token sentinel
   // Wrapped OKB
-  WOKB: "0xe538905cf8410324e03a5a23c1c177a474d59b2b",
+  WOKB: CHAIN.wokb,
   // USDC on X Layer mainnet
   USDC: "0x74b7F16337b8972027F6196a17a631aC6de26d22",
   // WETH on X Layer mainnet
@@ -138,9 +126,7 @@ export async function fetchMarketData(): Promise<CoinData[]> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const res = await fetch(url, { headers });
     if (res.ok) {
-      const data = await res.json() as CoinData[];
-      await writeMarketSnapshot({ coins: data, updatedAt: Date.now() });
-      return data;
+      return await res.json() as CoinData[];
     }
 
     if (res.status === 429 && attempt === 0) {
@@ -148,22 +134,10 @@ export async function fetchMarketData(): Promise<CoinData[]> {
       continue;
     }
 
-    if (res.status === 429) {
-      const cached = await readMarketSnapshot();
-      if (cached?.coins?.length) {
-        console.warn("[Market] CoinGecko rate-limited, using cached market snapshot");
-        return cached.coins as CoinData[];
-      }
-    }
-
     throw new Error(`CoinGecko fetch failed: ${res.status}`);
   }
 
-  const cached = await readMarketSnapshot();
-  if (cached?.coins?.length) {
-    console.warn("[Market] Using cached market snapshot after retry exhaustion");
-    return cached.coins as CoinData[];
-  }
+  // No fallback to saved prices: a real trade must never run on old data.
   throw new Error("CoinGecko fetch failed: 429");
 }
 
@@ -212,73 +186,22 @@ End with EXACTLY: ACTION: [BUY/SELL/HOLD] [OKB|USDC|ETH] - [REASON]`,
 // ─── 3. Decision Engine ───────────────────────────────────────────────────────
 
 export function evaluateDecision(marketData: CoinData[], aiSummary: string): AgentDecision {
-  const match    = aiSummary.match(/ACTION:\s*(BUY|SELL|HOLD|SWAP)\s+(\w+)/i);
-  const aiAction = (match?.[1]?.toUpperCase() ?? "HOLD") as AgentDecision["action"];
-  const aiAsset  = match?.[2]?.toLowerCase() ?? "okb";
-  const coin     = marketData.find(c => c.symbol.toLowerCase() === aiAsset) || marketData[0];
-  const change   = coin.price_change_percentage_24h;
+  const suggestion = parseSuggestion(aiSummary);
+  const result = evaluate(marketData, suggestion.action, suggestion.asset);
+  const failed = result.checks.filter((c) => !c.passed).map((c) => c.detail);
 
-  let finalAction: AgentDecision["action"] = aiAction;
-  let confidence = 50;
-  const neutralBand = 1;
-
-  if (Math.abs(change) < neutralBand) {
-    finalAction = "HOLD";
-    confidence = 68;
-  } else if (aiAction === "BUY") {
-    if (change >= CONFIG.BUY_THRESHOLD) {
-      const momentumBoost = Math.min(18, Math.round((change - CONFIG.BUY_THRESHOLD) * 6));
-      confidence = Math.min(88, 67 + momentumBoost);
-      finalAction = "BUY";
-    } else if (change > 0) {
-      confidence = Math.min(59, 50 + Math.round(change * 4));
-      finalAction = "HOLD";
-    } else {
-      confidence = 45;
-      finalAction = "HOLD";
-    }
-  } else if (aiAction === "SELL") {
-    if (change <= CONFIG.SELL_THRESHOLD) {
-      const downsideBoost = Math.min(16, Math.round(Math.abs(change - CONFIG.SELL_THRESHOLD) * 4));
-      confidence = Math.min(86, 66 + downsideBoost);
-      finalAction = "SELL";
-    } else if (change < 0) {
-      confidence = Math.min(59, 50 + Math.round(Math.abs(change) * 3));
-      finalAction = "HOLD";
-    } else {
-      confidence = 44;
-      finalAction = "HOLD";
-    }
-  } else if (aiAction === "SWAP") {
-    confidence = 65;
-    finalAction = "SWAP";
-  }
-
-  if (finalAction !== "HOLD" && confidence < CONFIG.MIN_CONFIDENCE) {
-    finalAction = "HOLD";
-  }
-
-  const targetAsset = finalAction === "SWAP"
-    ? marketData.find(c => c.symbol !== coin.symbol && c.price_change_percentage_24h > 0)?.symbol?.toUpperCase()
+  const targetAsset = result.action === "SWAP"
+    ? marketData.find((c) => c.symbol.toUpperCase() !== result.asset && c.price_change_percentage_24h > 0)?.symbol?.toUpperCase()
     : undefined;
 
-  let reason = `AI: ${aiAction}, 24h: ${change.toFixed(2)}%, confidence: ${confidence}%`;
-
-  if (finalAction === "HOLD" && aiAction === "BUY" && change > 0 && change < CONFIG.BUY_THRESHOLD) {
-    reason += ` — below BUY threshold ${CONFIG.BUY_THRESHOLD}%`;
-  } else if (finalAction === "HOLD" && aiAction === "SELL" && change < 0 && change > CONFIG.SELL_THRESHOLD) {
-    reason += ` — above SELL threshold ${CONFIG.SELL_THRESHOLD}%`;
-  } else if (finalAction === "HOLD" && Math.abs(change) < neutralBand) {
-    reason += ` — neutral band under ${neutralBand}%`;
-  } else if (finalAction === "HOLD" && aiAction !== "HOLD" && confidence < CONFIG.MIN_CONFIDENCE) {
-    reason += ` — downgraded to HOLD below ${CONFIG.MIN_CONFIDENCE}% threshold`;
-  }
-
   return {
-    action: finalAction, asset: coin.symbol.toUpperCase(), targetAsset,
+    action: result.action,
+    asset: result.asset,
+    targetAsset,
     amount: `${CONFIG.MAINNET_TRADE_OKB} OKB`,
-    reason,
-    confidence, timestamp: Date.now(),
+    reason: `AI: ${result.suggested}, 24h: ${result.change.toFixed(2)}%, confidence: ${result.confidence}%${failed.length ? `. Blocked: ${failed.join("; ")}` : ""}`,
+    confidence: result.confidence,
+    timestamp: Date.now(),
   };
 }
 
@@ -483,7 +406,7 @@ export async function executeOnchain(
     const balance    = await wallet.provider!.getBalance(wallet.address);
     const balanceOkb = parseFloat(ethers.formatEther(balance));
     const amountInOkb = safeAmount(options.amountInOkb ?? CONFIG.MAINNET_TRADE_OKB);
-    const minRequired = parseFloat(amountInOkb) + 0.001;
+    const minRequired = parseFloat(amountInOkb) + RULES.gasBufferOkb;
 
     if (balanceOkb < minRequired) {
       console.warn(`[Safety] Balance ${balanceOkb.toFixed(4)} OKB < required ${minRequired.toFixed(4)} — skipping`);

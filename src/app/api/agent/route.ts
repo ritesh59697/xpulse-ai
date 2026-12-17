@@ -1,32 +1,27 @@
-import { NextResponse } from "next/server";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { NextRequest, NextResponse } from "next/server";
 
-// This route triggers one full agent cycle with the same real execution path
-// used by the CLI runner.
+// Runs one real cycle, which can spend real OKB. Only callers with AGENT_TRIGGER_SECRET get in,
+// and with no secret set nobody does. There is no GET: a link or crawler must never trade.
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-export async function POST() {
+const digest = (value: string) => createHash("sha256").update(value).digest();
+
+function authorized(req: NextRequest): boolean {
+  const secret = process.env.AGENT_TRIGGER_SECRET;
+  if (!secret) return false;
+  return timingSafeEqual(digest(req.headers.get("authorization") ?? ""), digest(`Bearer ${secret}`));
+}
+
+export async function POST(req: NextRequest) {
+  if (!authorized(req)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   try {
     const { runAgentCycle } = await import("../../../agent/xpulse-agent");
     const result = await runAgentCycle();
-
-    return NextResponse.json({
-      success: true,
-      cycleTime: new Date().toISOString(),
-      marketCoins: result.marketData.length,
-      insight: result.aiSummary,
-      decision: result.decision,
-      walletAddress: result.walletAddress,
-      txHash: result.txHash ?? null,
-    });
+    return NextResponse.json({ success: true, decision: result.decision, txHash: result.txHash ?? null });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Unknown error";
-    console.error("[Agent cycle failed]", message);
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    console.error("[agent]", err instanceof Error ? err.message : err);
+    return NextResponse.json({ success: false, error: "Cycle failed" }, { status: 500 });
   }
-}
-
-// Also allow GET so the Vercel cron can hit it
-export async function GET() {
-  return POST();
 }

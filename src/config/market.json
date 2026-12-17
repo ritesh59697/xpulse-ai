@@ -1,0 +1,8 @@
+{
+  "api": "https://api.coingecko.com/api/v3",
+  "coins": ["bitcoin", "ethereum", "okb", "solana", "chainlink"],
+  "tradable": ["OKB", "ETH"],
+  "marketTtlSeconds": 60,
+  "suggestionTtlSeconds": 900,
+  "model": "llama-3.3-70b-versatile"
+}

@@ -1,0 +1,10 @@
+{
+  "chainId": 196,
+  "name": "X Layer mainnet",
+  "rpc": "https://rpc.xlayer.tech",
+  "explorer": "https://www.oklink.com/xlayer",
+  "agentWallet": "0x3480690b1D9337Bb6e3ea471C7a5a84861563Bfd",
+  "wokb": "0xe538905cf8410324e03a5a23c1c177a474d59b2b",
+  "dexRouter": "0xd1b8997aac08c619d40be2e4284c9c72cab33954",
+  "historyFromBlock": 50000000
+}

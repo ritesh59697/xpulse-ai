@@ -2,31 +2,25 @@
   "name": "xpulse-ai",
   "version": "0.1.0",
   "private": true,
-  "description": "Autonomous crypto market intelligence agent on X Layer",
+  "description": "A trading agent on X Layer: an AI suggests a trade and fixed rules decide if it happens",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "agent": "npx ts-node --project tsconfig.json src/agent/xpulse-agent.ts"
+    "agent": "npx ts-node --project tsconfig.json scripts/run-agent.ts",
+    "history": "node scripts/build-history.mjs"
   },
   "dependencies": {
-    "@base-ui/react": "^1.4.1",
     "@vercel/kv": "^3.0.0",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
     "crypto-js": "^4.2.0",
     "dotenv": "^17.4.0",
     "ethers": "^6.13.0",
     "groq-sdk": "^1.1.2",
     "lucide-react": "^1.16.0",
-    "next": "14.2.5",
+    "next": "14.2.35",
     "react": "^18",
-    "react-dom": "^18",
-    "recharts": "^2.12.7",
-    "shadcn": "^4.7.0",
-    "tailwind-merge": "^3.6.0",
-    "tw-animate-css": "^1.4.0"
+    "react-dom": "^18"
   },
   "devDependencies": {
     "@types/crypto-js": "^4.2.2",
@@ -35,7 +29,7 @@
     "@types/react-dom": "^18",
     "autoprefixer": "^10.4.19",
     "eslint": "^8",
-    "eslint-config-next": "14.2.5",
+    "eslint-config-next": "14.2.35",
     "postcss": "^8.4.38",
     "tailwindcss": "^3.4.4",
     "ts-node": "^10.9.2",
