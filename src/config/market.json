@@ -4,5 +4,6 @@
   "tradable": ["OKB", "ETH"],
   "marketTtlSeconds": 60,
   "suggestionTtlSeconds": 900,
-  "model": "llama-3.3-70b-versatile"
+  "model": "openai/gpt-oss-120b",
+  "modelName": "gpt-oss-120b"
 }

@@ -28,6 +28,7 @@ import {
 } from "../lib/agent-store.ts";
 import { coinGeckoHeaders } from "../lib/coingecko.ts";
 import { evaluate, parseSuggestion, RULES } from "../lib/rules.ts";
+import MARKET from "../config/market.json" with { type: "json" };
 import CHAIN from "../config/chain.json" with { type: "json" };
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -162,7 +163,8 @@ export async function generateAIInsight(
     .join("\n");
 
   const res = await groq.chat.completions.create({
-    model: "llama-3.3-70b-versatile",
+    model: process.env.GROQ_MODEL || MARKET.model,
+    reasoning_effort: "low",
     messages: [{
       role: "user",
       content: `You are Xpulse, an autonomous onchain trading agent on ${network}.
@@ -177,7 +179,7 @@ Analyze in 3 sentences. Be sharp and decisive.
 IMPORTANT: Only use tokens available on X Layer: OKB, USDC, ETH
 End with EXACTLY: ACTION: [BUY/SELL/HOLD] [OKB|USDC|ETH] - [REASON]`,
     }],
-    max_tokens: 300, temperature: 0.4,
+    max_completion_tokens: 1200, temperature: 0.4,
   });
 
   return res.choices[0]?.message?.content || "ACTION: HOLD OKB - No signal.";
@@ -477,7 +479,7 @@ export async function runAgentCycle(): Promise<AgentCycleResult> {
     console.log("[2/4] Detecting top movers...");
     const { topGainers, topLosers } = detectTopMovers(marketData);
 
-    console.log("[3/4] Generating AI insight via Groq LLaMA 3.3...");
+    console.log("[3/4] Asking the AI for a suggestion...");
     const aiSummary = await generateAIInsight(marketData, topGainers, topLosers);
     console.log("AI Signal:", aiSummary);
 

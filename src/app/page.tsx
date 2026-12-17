@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const steps = [
   { title: "Read the market", text: `Prices and 24-hour moves for ${CONFIG.coins.length} coins from CoinGecko.` },
-  { title: "Ask the AI", text: "Llama 3.3, run by Groq, reads the numbers and suggests buy, sell or hold." },
+  { title: "Ask the AI", text: `${CONFIG.modelName}, run by Groq, reads the numbers and suggests buy, sell or hold. The 2026 trades used Llama 3.3, which Groq has since retired.` },
   { title: "Check the rules", text: `A buy needs a move of ${limit(RULES.buyThreshold)} or more and a sell needs ${limit(RULES.sellThreshold)} or lower. Every trade needs ${RULES.minConfidence}% confidence and is capped at ${RULES.maxTradeOkb} OKB.` },
   { title: "Trade or stop", text: "If every rule passes, the agent signs the swap through OKX DEX. If one fails, nothing is sent." },
 ];

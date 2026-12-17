@@ -17,7 +17,7 @@ It is not running now. It was a hackathon build that traded tiny amounts, not in
 ## How one run works
 
 1. Read prices and 24-hour moves for BTC, ETH, OKB, SOL and LINK from CoinGecko.
-2. Ask Llama 3.3 on Groq to suggest buy, sell or hold.
+2. Ask gpt-oss-120b on Groq to suggest buy, sell or hold. The April 2026 trades used Llama 3.3, which Groq has since retired.
 3. Check the suggestion against the rules below.
 4. If every rule passes, get a route from the OKX DEX aggregator, sign it with the agent's wallet and send it on X Layer. If one fails, send nothing.
 
